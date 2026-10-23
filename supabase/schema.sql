@@ -227,9 +227,9 @@ end $$;
 alter publication supabase_realtime add table messages, announcements, settings, submissions, scores, profiles;
 
 -- ---------- seed ----------
--- CHANGE THESE CODES before the event, and only hand them to the right people.
+-- Random access codes. Read them in Table editor > role_codes and only hand them to the right people.
 insert into role_codes (role, code) values
-  ('Organiser', 'change-me-organiser'),
-  ('Judge', 'change-me-judge'),
-  ('Mentor', 'change-me-mentor')
+  ('Organiser', left(replace(gen_random_uuid()::text, '-', ''), 12)),
+  ('Judge', left(replace(gen_random_uuid()::text, '-', ''), 12)),
+  ('Mentor', left(replace(gen_random_uuid()::text, '-', ''), 12))
 on conflict (role) do nothing;

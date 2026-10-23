@@ -15,7 +15,7 @@ export function getChats(user) {
 // NOTE: sample content - replace with the real event details. Shown on the public website.
 export const event = {
   name: 'Mpumalanga Tourism Hackathon',
-  dates: '16–18 October',
+  dates: '10–12 December',
   place: 'Mpumalanga, South Africa',
 };
 
@@ -29,7 +29,7 @@ export const challenges = [
 
 // NOTE: sample content - replace times, venues and links with the real event details.
 export const programme = {
-  'Oct 16': [
+  'Dec 10': [
     ['08:00', 'Registration & breakfast', 'Main foyer'],
     ['09:00', 'Opening ceremony & challenge briefing', 'Main hall'],
     ['10:00', 'Team formation & hacking begins', 'Hack floor'],
@@ -37,14 +37,14 @@ export const programme = {
     ['15:00', 'Mentor round 1', 'Hack floor'],
     ['18:00', 'Dinner', 'Dining area'],
   ],
-  'Oct 17': [
+  'Dec 11': [
     ['08:00', 'Breakfast', 'Dining area'],
     ['10:00', 'Mentor round 2', 'Hack floor'],
     ['13:00', 'Lunch', 'Dining area'],
     ['16:00', 'Pitch coaching', 'Main hall'],
     ['18:00', 'Dinner', 'Dining area'],
   ],
-  'Oct 18': [
+  'Dec 12': [
     ['08:00', 'Breakfast', 'Dining area'],
     ['10:00', 'Code freeze & final submissions', 'Hack floor'],
     ['11:00', 'Judging & pitches', 'Main hall'],
@@ -52,15 +52,15 @@ export const programme = {
   ],
 }; // [time, title, location]
 export const days = [
-  ['Oct 16', 'Thu'],
-  ['Oct 17', 'Fri'],
-  ['Oct 18', 'Sat'],
+  ['Dec 10', 'Thu'],
+  ['Dec 11', 'Fri'],
+  ['Dec 12', 'Sat'],
 ];
 export const faqs = [
   ['Who can take part?', 'Any registered hacker. Teams are formed on the first morning if you do not have one yet.'],
   ['How do I submit my project?', 'Go to Home > Submit Project, fill in the details and add your demo and repository links. You can resubmit until code freeze.'],
   ['When is code freeze?', 'The organisers control the countdown on the Home screen. It applies to all teams.'],
-  ['How do I get help?', 'Open Team Chat > Mentors to message the mentors, or ask an organiser on the hack floor.'],
+  ['How do I get help?', 'Tap Mentor Help on the Home screen, describe the problem and give your table number. A mentor will come to you. You can also ask an organiser on the hack floor.'],
   ['How will projects be judged?', 'Judges score impact, innovation, technical quality and the pitch against your chosen challenge.'],
 ]; // [question, answer]
 export const resources = [

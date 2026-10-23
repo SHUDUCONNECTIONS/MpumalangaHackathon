@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { createClient } from '@supabase/supabase-js';
 
 const url = import.meta.env.VITE_SUPABASE_URL;
@@ -6,9 +6,28 @@ const key = import.meta.env.VITE_SUPABASE_ANON_KEY;
 export const configured = Boolean(url && key);
 export const supabase = configured ? createClient(url, key) : null;
 
+// A phone left in a pocket holds a realtime connection open for nothing, and every open connection
+// counts against the Supabase plan's limit. Two minutes after the app goes into the background, live
+// tables unsubscribe (Supabase closes the socket once no channels remain); they reload on return.
+const SLEEP_AFTER_MS = 2 * 60 * 1000;
+let awake = true;
+let sleepTimer = 0;
+const awakeSubs = new Set();
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => {
+    clearTimeout(sleepTimer);
+    const set = (v) => { if (awake !== v) { awake = v; awakeSubs.forEach((f) => f()); } };
+    if (document.visibilityState === 'visible') set(true);
+    else sleepTimer = setTimeout(() => set(false), SLEEP_AFTER_MS);
+  });
+}
+export const useAwake = () => useSyncExternalStore((f) => { awakeSubs.add(f); return () => awakeSubs.delete(f); }, () => awake);
+
 // Live table: loads rows once, then applies realtime changes one row at a time.
 // Pass `limit` to keep only the newest N rows (e.g. chat history).
-export function useTable(table, enabled = true, limit = 0) {
+// With `live` false the rows load once (and again when the app wakes) but no realtime channel is opened.
+export function useTable(table, enabled = true, limit = 0, live = true) {
+  const isAwake = useAwake();
   const [rows, setRows] = useState([]);
   const load = useCallback(async () => {
     let q = supabase.from(table).select('*');
@@ -17,9 +36,10 @@ export function useTable(table, enabled = true, limit = 0) {
     if (data) setRows(limit ? data.reverse() : data);
   }, [table, limit]);
   useEffect(() => {
-    if (!enabled) return undefined;
+    if (!enabled || !isAwake) return undefined;
     let first = true;
     load();
+    if (!live) return undefined;
     const apply = (p) => {
       const row = p.new;
       if (p.eventType === 'DELETE') setRows((r) => r.filter((x) => x.id !== p.old.id));
@@ -31,25 +51,27 @@ export function useTable(table, enabled = true, limit = 0) {
       // After a dropped connection comes back, resync anything we missed.
       .subscribe((status) => { if (status === 'SUBSCRIBED') { if (first) first = false; else load(); } });
     return () => { supabase.removeChannel(ch); };
-  }, [table, enabled, load, limit]);
+  }, [table, enabled, load, limit, live, isAwake]);
   return [rows, load];
 }
 
 // Shared event settings (e.g. the code-freeze deadline).
 export function useSetting(name, enabled = true) {
+  const isAwake = useAwake();
   const [value, setValue] = useState(null);
   useEffect(() => {
-    if (!enabled) return undefined;
+    if (!enabled || !isAwake) return undefined;
     const load = async () => {
       const { data } = await supabase.from('settings').select('value').eq('key', name).maybeSingle();
       setValue(data ? data.value : null);
     };
     load();
     const ch = supabase.channel(`rt-setting-${name}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'settings' }, load)
+      // Only this key: otherwise every setting change reloads every setting on every phone.
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'settings', filter: `key=eq.${name}` }, load)
       .subscribe();
     return () => { supabase.removeChannel(ch); };
-  }, [name, enabled]);
+  }, [name, enabled, isAwake]);
   const save = async (v) => {
     setValue(v);
     const { error } = await supabase.from('settings').upsert({ key: name, value: v });
@@ -109,4 +131,43 @@ export function useOnline() {
     return () => { window.removeEventListener('online', up); window.removeEventListener('offline', down); };
   }, []);
   return on;
+}
+
+// ---------- push notifications ----------
+// Needs VITE_VAPID_PUBLIC_KEY and the "push" Edge Function (see supabase/functions/push).
+// The service worker only runs in production builds, so push is off in `npm run dev`.
+const VAPID = import.meta.env.VITE_VAPID_PUBLIC_KEY;
+export const pushConfigured = Boolean(VAPID);
+export const pushSupported = () => Boolean(VAPID) && import.meta.env.PROD && typeof window !== 'undefined'
+  && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const fromB64 = (s) => Uint8Array.from(atob((s + '='.repeat((4 - (s.length % 4)) % 4)).replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+
+export async function pushState() {
+  if (!pushSupported()) return 'unsupported';
+  if (Notification.permission === 'denied') return 'blocked';
+  const reg = await navigator.serviceWorker.getRegistration();
+  return (await reg?.pushManager.getSubscription()) ? 'on' : 'off';
+}
+export async function enablePush() {
+  if ((await Notification.requestPermission()) !== 'granted') return 'blocked';
+  const reg = await navigator.serviceWorker.ready;
+  const sub = (await reg.pushManager.getSubscription()) || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: fromB64(VAPID) }));
+  const { endpoint, keys } = sub.toJSON();
+  const { error } = await supabase.rpc('save_push', { p_endpoint: endpoint, p_p256dh: keys.p256dh, p_auth: keys.auth });
+  if (error) throw error;
+  return 'on';
+}
+export async function disablePush() {
+  const reg = await navigator.serviceWorker.getRegistration();
+  const sub = await reg?.pushManager.getSubscription();
+  if (!sub) return 'off';
+  await supabase.rpc('drop_push', { p_endpoint: sub.endpoint });
+  await sub.unsubscribe();
+  return 'off';
+}
+// Organisers: send an announcement to every subscribed phone. Fails quietly if the function is not deployed.
+export async function pushAnnouncement(id) {
+  if (!VAPID) return;
+  const { error } = await supabase.functions.invoke('push', { body: { kind: 'announcement', id } });
+  if (error) console.warn('push not sent', error);
 }
