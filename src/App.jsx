@@ -5,6 +5,8 @@ import Main from './Hub.jsx';
 import { Login, STAFF } from './screens/Login.jsx';
 import { Landing } from './screens/Landing.jsx';
 import { ApplicationStatus } from './screens/Applications.jsx';
+import { event } from './data.js';
+import { eventPhase } from './eventTime.js';
 
 // Demo mode skips sign-up and opens the Hub as an organiser, for showing the app off without a login.
 // The database still rejects every write from the demo user, so leave it off for the real event.
@@ -19,7 +21,7 @@ export default function App() {
 }
 
 function Authed() {
-  const { ready, profile, join, logout, emailLink, refresh } = useAuth();
+  const { ready, profile, join, logout, signIn, emailLink, refresh } = useAuth();
   const hash = useHash();
   const goTo = (h) => { window.location.hash = h; window.scrollTo(0, 0); };
   const frame = (child) => <div className="phoneWrap"><div className="phone"><div className="body">{child}</div></div></div>;
@@ -29,9 +31,9 @@ function Authed() {
     return <Main user={demo} logout={logout} />;
   }
   if (!profile) {
-    if (STAFF) return frame(<Login onLogin={join} emailLink={emailLink} staff />);
+    if (STAFF) return frame(<Login onLogin={join} signIn={signIn} emailLink={emailLink} staff />);
     if (hash === '#apply' || hash === '#signin') {
-      return frame(<Login key={hash} onLogin={join} emailLink={emailLink} initialMode={hash === '#signin' ? 'email' : 'join'} onHome={() => goTo('top')} />);
+      return frame(<Login key={hash} onLogin={join} signIn={signIn} emailLink={emailLink} initialMode={hash === '#signin' || eventPhase(event) !== 'open' ? 'email' : 'join'} onHome={() => goTo('top')} />);
     }
     return <Landing apply={() => goTo('apply')} signIn={() => goTo('signin')} />;
   }

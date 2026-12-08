@@ -1,17 +1,20 @@
 # Mpumalanga Tourism Hackathon Hub
 
-Mobile-first event app: team chat, announcements, code-freeze timer, challenges, programme, project submissions, judging and an organiser dashboard. React + Vite front end, Supabase backend.
+Mobile-first event app: team chat, announcements, code-freeze timer, the event brief, programme, project submissions, judging and an organiser dashboard. React + Vite front end, Supabase backend.
 
 ## Setup
 
 1. Create a free project at [supabase.com](https://supabase.com).
-2. **Authentication > Providers**: enable **Allow anonymous sign-ins**.
+2. **Authentication > Providers**: enable **Allow anonymous sign-ins**, and under **Email** turn **Confirm email** off. Applications will fail with it on, because each applicant's login is created as they apply.
    **Authentication > URL Configuration**: set Site URL to your deployed address (needed for email sign-in links).
 3. **SQL Editor**: paste and run all of [supabase/schema.sql](supabase/schema.sql).
    Then run, in this order and the same way:
    [supabase/applications.sql](supabase/applications.sql) (sign-up approval),
    [supabase/mentors-judging.sql](supabase/mentors-judging.sql) (mentor help queue, private judge scores) and
-   [supabase/improvements.sql](supabase/improvements.sql) (private files, push, Team Finder, team moves, public gallery).
+   [supabase/improvements.sql](supabase/improvements.sql) (private files, push, Team Finder, team moves, public gallery),
+   [supabase/photos.sql](supabase/photos.sql) (event photos) and
+   [supabase/capacity.sql](supabase/capacity.sql) (the limit on accepted hackers) and
+   [supabase/application-details.sql](supabase/application-details.sql) (age on the application, and the team size limit).
    The Mentor, Judge and Organiser access codes are random: read them in **Table editor > role_codes**.
 4. Copy `.env.example` to `.env` and fill in the project URL and anon key (Project Settings > API).
 5. `npm install`, then `npm run dev`.
@@ -26,8 +29,10 @@ Mobile-first event app: team chat, announcements, code-freeze timer, challenges,
 
 ## How roles work
 
-- **Hackers** apply with their details, a team name and a team code. The first person to use a team name sets its code; teammates must enter the same one.
-- Applications wait until an Organiser approves or rejects them (Profile > Applications). Until then the applicant sees only a status screen, and the database blocks them from chat, announcements and submissions.
+- **Hackers** apply with their name, age, contact details, a password, a team name and a team code. There is no age limit: age is shown to organisers on each application and in the applications CSV. Sign in on the website takes them to the Hub once accepted, on any device, and shows their application status until then.
+- Everyone enters as a team, and a team can be one person. The first person to use a team name sets its team code; teammates must enter the same one. A team holds up to 5 people (pending applicants hold a seat, rejected ones do not); the database blocks a sixth, whether they apply or move in through Team Finder. To change it, edit `max_team_size` in **Table editor > settings**.
+- Applications wait until an Organiser accepts or rejects the whole team (sign in at `/staff`, or Profile > Applications). A team is only accepted if there are enough places for everyone in it. Until then the applicant sees only a status screen, and the database blocks them from chat, announcements and submissions.
+- Only 100 hackers can be accepted. Applications stay open as a waiting list, and rejecting a team or removing an accepted hacker frees their places. Staff do not count. To change the limit, edit `max_hackers` in **Table editor > settings**, and `places` in [src/data.js](src/data.js) for the website.
 - **Mentor / Judge / Organiser** need the access code from `role_codes`. The check runs in the database, not the browser.
 - Only Organisers can post or delete announcements, move the timer, delete messages and submissions, and see the dashboard.
 - Judges and Organisers can score submissions. Judges see only their own scores, and their list puts unscored submissions and those with the fewest judges first.
@@ -37,6 +42,8 @@ Mobile-first event app: team chat, announcements, code-freeze timer, challenges,
 - **Team Finder** (Profile > Team Finder): hackers post that they are looking for a team, or that their team needs people. A hacker can move to another team with its name and team code.
 - **Uploaded files** are private: only the team, judges and organisers can open them, through links that expire after an hour.
 - **Results reveal** (Judging > Results > Present results): a full-screen view for the projector that reveals the top teams from last place to first. Space or the right arrow shows the next one.
+- **Event photos** (Profile > Event Photos): organisers upload photos (images up to 15 MB, several at once). Anyone can view and download the originals, in the Hub and in a Photos section on the public website, which appears once there is at least one photo. Organisers can delete them.
+- **Rules & Prizes** (Profile > Rules & Prizes, and on the public website).
 - **Public gallery**: Dashboard > "Show projects on the public website" lists each team's title, description and links on the landing page. Turn it on after judging.
 
 ## Push notifications (optional)
@@ -54,7 +61,7 @@ Each person turns it on under Profile > Settings > Notifications on this phone. 
 
 ## Capacity on the day
 
-Every phone with the app open holds one live connection to Supabase. The free plan allows about 200 at once, so for an event with more than ~150 people, move to the Pro plan for the weekend (check the current limits at supabase.com/pricing). To stretch the limit, the app drops its connection two minutes after it goes into the background and catches up when reopened, and only organisers get live updates of the participant list.
+Every phone with the app open holds one live connection to Supabase. The free plan allows about 200 at once, so for an event with more than ~150 people, move to the Pro plan for the event (check the current limits at supabase.com/pricing). To stretch the limit, the app drops its connection two minutes after it goes into the background and catches up when reopened, and only organisers get live updates of the participant list.
 
 ## Languages
 
@@ -74,10 +81,15 @@ The `dist/` folder is a static site. Vercel and Netlify both work: set `VITE_SUP
 
 ## Event content
 
-Programme, FAQs and resource links live in [src/data.js](src/data.js) and are currently sample text.
+Programme, FAQs, rules, prizes and resource links live in [src/data.js](src/data.js) and are currently sample text.
+
+The website follows the times in `event` there: it counts down to `start`, swaps "Apply now" for "Sign in" after `applyUntil` (or at `start` if that is empty), says "Happening now" until `end`, and offers an "Add to calendar" file until the event begins. Fill in `contact` to show the organisers' email in the footer, and `venue` for the calendar file. Closing applications is on the website only: the database still accepts late ones, which organisers can reject.
+
+Link previews (WhatsApp, LinkedIn and so on) come from the `og:` tags in [index.html](index.html). Once the site has its address, put the full `https://` address in front of the `og:image` path, as some apps need it.
 
 ## Known limits
 
 - Without the optional push setup, reminders fire only while the app is open.
 - The public website, sign-up and less-used screens are English only.
-- Accounts are anonymous until a user adds an email under Settings > Save my account.
+- Mentors, judges and organisers are anonymous until they add an email under Settings > Save my account.
+- "Email me a sign-in link" uses Supabase's built-in mailer, which only sends a few emails an hour. Add your own email provider (Authentication > Emails > SMTP) if many people forget their passwords.

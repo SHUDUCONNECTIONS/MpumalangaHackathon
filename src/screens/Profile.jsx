@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { supabase, pushConfigured, pushState, enablePush, disablePush } from '../backend.js';
 import { LANGS, useT } from '../i18n.jsx';
 import { safeHref } from '../safe.js';
-import { challenges, faqs, resources } from '../data.js';
+import { faqs, resources } from '../data.js';
 import credits from '../credits.json';
 import { useStored } from '../lib.js';
 import { Icon, I, Hero, img, Page } from '../ui.jsx';
@@ -28,7 +28,6 @@ export function MySubmissions({ back, submissions, user, go }) {
       {mine.length > 0 && <button className="btn small" onClick={() => go('submit')}>Update submission</button>}
       {mine.map((x, i) => (
         <div key={i} className="ann"><div className="grow">
-          <span className="chip General">{challenges.find((c) => String(c.id) === String(x.category))?.title}</span>
           <b>{x.title}</b><p>{x.desc}</p>
           {x.demo && <p><a href={safeHref(x.demo)} target="_blank" rel="noreferrer">Demo</a></p>}
           {x.repo && <p><a href={safeHref(x.repo)} target="_blank" rel="noreferrer">Repository</a></p>}
@@ -43,11 +42,11 @@ export function Privacy({ back }) {
   return (
     <Page title="Privacy" photo="p5" back={back}>
       <h3 className="pageTitle">What we collect</h3>
-      <p className="credit">Your name, team, role, the messages you send in the app, and any project details or files your team submits. If you applied as a hacker: the email, phone number, organisation, skills and motivation from your application, which only organisers can see. If you save an account, your email address. If you turn on notifications, the address your browser gives us for sending them to this phone (deleted when you turn them off or delete your data).</p>
+      <p className="credit">Your name, team, role, the messages you send in the app, and any project details or files your team submits. If you applied as a hacker: your age, and the email, phone number, organisation, skills and solution description from your application, which only organisers can see. If you save an account, your email address. If you turn on notifications, the address your browser gives us for sending them to this phone (deleted when you turn them off or delete your data).</p>
       <h3 className="pageTitle">Why</h3>
       <p className="credit">To run the hackathon: chat, announcements, submissions and judging. We do not sell your data or use it for advertising.</p>
       <h3 className="pageTitle">Who can see it</h3>
-      <p className="credit">Chat in General and Mentors is visible to all participants. Team chat is visible to your team. Judges and organisers can see submissions and scores.</p>
+      <p className="credit">Chat in General and Mentors is visible to all participants. Team chat is visible to your team. Judges and organisers can see submissions and scores. Event photos the organisers post are public on the website for anyone to download; ask an organiser to remove one you appear in.</p>
       <h3 className="pageTitle">Keeping and deleting it</h3>
       <p className="credit">You can erase your profile and messages at any time under Settings &gt; Delete my data. Organisers will remove remaining event data after the event closes. Team submissions may be kept for results, without your name.</p>
       <h3 className="pageTitle">Contact</h3>
@@ -62,7 +61,7 @@ export function Settings_account({ user }) {
   const save = async (e) => {
     e.preventDefault();
     const { error } = await supabase.auth.updateUser({ email });
-    setMsg(error ? error.message : 'Check your inbox to confirm. After that you can sign in with this email on any device.');
+    setMsg(error ? error.message : 'Saved. You can now get a sign-in link at this email on any device.');
   };
   return (
     <form className="form" onSubmit={save}>
@@ -159,6 +158,7 @@ export function More({ go, user, logout, pending, helpWaiting }) {
     ...(staff ? [[t('menu.judging'), 'trophy', 'judging']] : []),
     ...(user.role === 'Organiser' ? [[t('menu.applications') + count(pending), 'user', 'applications'], [t('menu.dashboard'), 'group', 'dashboard']] : []),
     [t('menu.myteam'), 'team', 'myteam'], [t('menu.finder'), 'group', 'finder'], [t('menu.mysubs'), 'file', 'mysubs'],
+    [t('menu.rules'), 'trophy', 'rules'], [t('menu.photos'), 'image', 'photos'],
     [t('menu.resources'), 'file', 'resources'], [t('menu.faqs'), 'help', 'faqs'], [t('menu.settings'), 'gear', 'settings'],
     [t('menu.help') + count(user.role !== 'Hackers' && helpWaiting), 'help', 'help'], [t('menu.logout'), 'logout', 'LOGOUT'],
   ];

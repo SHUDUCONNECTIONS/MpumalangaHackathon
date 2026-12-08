@@ -10,7 +10,8 @@ Fill in the names and numbers before the event, and print this page.
 | Technical contact (Supabase / hosting logins) | | |
 
 ## Before the event
-- [ ] All four SQL files run, including `improvements.sql`.
+- [ ] All SQL files run, in the README's order, ending with `application-details.sql`.
+- [ ] Supabase > Authentication > Providers > Email: **Confirm email** is off (applications fail without this).
 - [ ] Access codes read from `role_codes` and shared only with the right people.
 - [ ] `VITE_DEMO_MODE` is not `true` on the live site (otherwise the website and sign-up are skipped).
 - [ ] Supabase plan can take everyone at once (free plan: about 200 open connections).
@@ -19,12 +20,18 @@ Fill in the names and numbers before the event, and print this page.
 - [ ] Code-freeze time set on the timer screen (organiser login, Home > timer).
 - [ ] Criterion weights and judges per submission set (organiser login, Judging > Results).
 - [ ] Real programme, FAQs and resources in `src/data.js`, then redeployed.
+- [ ] `event` in `src/data.js`: `start` and `end` times right, `applyUntil` set if applications close before the day, `contact` email and `venue` filled in.
+- [ ] Link preview checked: paste the site address into WhatsApp. If no picture shows, put the full address in front of `og:image` in `index.html`.
 - [ ] Tested on at least one iPhone and one low-end Android, on mobile data.
 - [ ] Printed copy of the schedule at the registration desk.
 
 ## If something goes wrong
 | Problem | Do this |
 | --- | --- |
+| All places are taken but someone dropped out | Organiser login: Applications > Accepted > Remove them from their team, then accept the next team from Pending. |
+| A team needs a sixth member | Supabase > Table editor > `settings` > edit `max_team_size`, and update the Teams rule in `src/data.js`. |
+| The venue can take more or fewer people | Supabase > Table editor > `settings` > edit `max_hackers`. |
+| An accepted hacker cannot sign in | Have them use "Email me a sign-in link" on the Sign in page. If that fails: Supabase > Authentication > Users > find their email > send a password recovery. |
 | A team code was forgotten | Supabase > Table editor > `teams` > read or edit the code, tell the team lead in person. |
 | An access code leaked | Edit the row in `role_codes`. Existing signed-in users keep access, so remove any unwanted profile in `profiles`. |
 | Someone is spamming chat | Organiser login: tap the ✕ on their messages. Remove their row from `profiles` to cut access. |

@@ -85,9 +85,10 @@ export function useAuth() {
   const [profile, setProfile] = useState(null);
   const refresh = useCallback(async () => {
     const { data: { session } } = await supabase.auth.getSession();
-    if (!session) return;
+    if (!session) return null;
     const { data } = await supabase.from('profiles').select('*').eq('id', session.user.id).maybeSingle();
     setProfile(data);
+    return data;
   }, []);
   useEffect(() => { refresh().finally(() => setReady(true)); }, [refresh]);
   // Applicants wait on the status screen: pick up the organisers' decision as soon as it is made.
@@ -100,25 +101,45 @@ export function useAuth() {
       .subscribe();
     return () => { supabase.removeChannel(ch); };
   }, [id, waiting]);
-  const join = async ({ name, team, role, code, teamCode, email, phone, organisation, skills, motivation }) => {
+  const join = async ({ name, team, role, code, teamCode, age, email, phone, organisation, skills, motivation, password }) => {
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) {
       const { error } = await supabase.auth.signInAnonymously();
       if (error) throw error;
     }
+    // Gives each applicant a real login, so an accepted hacker can open the Hub from any device.
+    // Done first: a taken email should stop the application before anything is saved.
+    if (role === 'Hackers') {
+      const link = async (attrs) => {
+        const { error } = await supabase.auth.updateUser(attrs);
+        if (!error || error.code === 'same_password') return; // same_password: retrying after a later step failed
+        throw new Error(/already|registered/i.test(error.message) ? 'That email has already applied. Use Sign in instead.' : error.message);
+      };
+      await link({ email: email.trim() });
+      await link({ password });
+    }
     const { data, error } = await supabase.rpc('join_hackathon', {
       p_name: name, p_team: team, p_role: role, p_code: code || '', p_team_code: teamCode || '',
       p_email: email || '', p_phone: phone || '', p_organisation: organisation || '', p_skills: skills || '', p_motivation: motivation || '',
+      p_age: role === 'Hackers' ? Number(age) : null,
     });
     if (error) throw error;
     setProfile(data);
+  };
+  // Accepted hackers land in the Hub from here; anyone still waiting sees their application status (see App.jsx).
+  const signIn = async (email, password) => {
+    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+    if (error) throw new Error(/invalid/i.test(error.message) ? 'That email and password do not match.' : error.message);
+    // A login without a profile means the application was never finished (e.g. a wrong team code).
+    // Stay signed in, so applying from here reuses this email and password.
+    if (!(await refresh())) throw new Error('You have not applied yet, or your application did not go through. Tap "Back to sign-up" to apply with this email.');
   };
   const emailLink = async (email) => {
     const { error } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: false, emailRedirectTo: window.location.origin } });
     if (error) throw error;
   };
   const logout = async () => { await supabase.auth.signOut(); setProfile(null); };
-  return { ready, profile, join, logout, emailLink, refresh };
+  return { ready, profile, join, logout, signIn, emailLink, refresh };
 }
 
 export function useOnline() {

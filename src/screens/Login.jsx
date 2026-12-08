@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Icon, I, Logo } from '../ui.jsx';
+import { AGE_MIN, AGE_MAX, validAge } from '../applications.js';
+import { friendlyError } from '../errors.js';
 
 // An inline fill-in-the-blank input.
 // A hidden copy of the text in the same grid cell sets the width, so it fits exactly.
@@ -59,8 +61,8 @@ export function RouteMap({ stops, here, reached, go }) {
 
 // The public landing page is the hacker application. Mentors, judges and organisers
 // sign in at the unlinked /staff address instead (see STAFF_PATH).
-export function Login({ onLogin, emailLink, staff, initialMode = 'join', onHome }) {
-  const [f, setF] = useState({ name: '', team: '', role: staff ? 'Organiser' : 'Hackers', code: '', teamCode: '', email: '', phone: '', organisation: '', skills: '', motivation: '' });
+export function Login({ onLogin, signIn, emailLink, staff, initialMode = 'join', onHome }) {
+  const [f, setF] = useState({ name: '', team: '', role: staff ? 'Organiser' : 'Hackers', code: '', teamCode: '', age: '', email: '', phone: '', organisation: '', skills: '', motivation: '', password: '' });
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   const hacker = f.role === 'Hackers';
   const [err, setErr] = useState('');
@@ -68,13 +70,14 @@ export function Login({ onLogin, emailLink, staff, initialMode = 'join', onHome 
   const [stamped, setStamped] = useState(false);
   const [mode, setMode] = useState(initialMode);
   const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [sent, setSent] = useState(false);
 
   // Staff only pass three stops: who you are, your access code, then the pass.
   const stops = hacker ? ROUTE : [ROUTE[0], ROUTE[1], ROUTE[5]];
   const last = stops.length - 1;
   const valid = hacker
-    ? [f.name.trim(), f.team.trim() && f.teamCode.length >= 4, EMAIL_RE.test(f.email.trim()), f.organisation.trim(), f.motivation.trim(), true]
+    ? [f.name.trim() && validAge(f.age), f.team.trim() && f.teamCode.length >= 4, EMAIL_RE.test(f.email.trim()) && f.password.length >= 8, f.organisation.trim(), f.motivation.trim(), true]
     : [f.name.trim(), f.team.trim() && f.code, true];
   const [step, setStep] = useState(0);
   const [reachedRaw, setReached] = useState(0);
@@ -101,21 +104,26 @@ export function Login({ onLogin, emailLink, staff, initialMode = 'join', onHome 
     e.preventDefault();
     if (mode === 'email') {
       setBusy(true); setErr('');
-      try { await emailLink(email); setSent(true); } catch (x) { setErr(x.message || 'Could not send the link'); }
-      setBusy(false); return;
+      try { await signIn(email, password); } catch (x) { setErr(friendlyError(x, 'Could not sign in')); setBusy(false); }
+      return;
     }
     if (step < last) { if (valid[step]) go(step + 1); return; }
     setBusy(true); setErr(''); setStamped(true);
     await new Promise((r) => setTimeout(r, 700));
-    try { await onLogin(f); } catch (x) { setStamped(false); setErr(x.message || 'Could not sign in'); setBusy(false); }
+    try { await onLogin(f); } catch (x) { setStamped(false); setErr(friendlyError(x, 'Could not sign in')); setBusy(false); }
   };
-  const fixStep = /team code|access code/i.test(err) ? 1 : /email/i.test(err) ? 2 : null;
+  const sendLink = async () => {
+    setBusy(true); setErr(''); setSent(false);
+    try { await emailLink(email); setSent(true); } catch (x) { setErr(friendlyError(x, 'Could not send the link')); }
+    setBusy(false);
+  };
+  const fixStep = /team code|access code|is full|team name/i.test(err) ? 1 : /email|password/i.test(err) ? 2 : /\bage\b|\bname\b/i.test(err) ? 0 : null;
 
   const stop = stops[step];
   const roleLabel = ROLES.find(([v]) => v === f.role)[1];
   const rows = hacker
-    ? [['Name', f.name, 0], ['Team', f.team, 1], ['Email', f.email, 2], ...(f.phone ? [['Phone', f.phone, 2]] : []),
-      ['From', f.organisation, 3], ...(f.skills ? [['Brings', f.skills, 3]] : []), ['Why', f.motivation, 4]]
+    ? [['Name', f.name, 0], ['Age', f.age, 0], ['Team', f.team, 1], ['Email', f.email, 2], ...(f.phone ? [['Phone', f.phone, 2]] : []),
+      ['From', f.organisation, 3], ...(f.skills ? [['Brings', f.skills, 3]] : []), ['Solution', f.motivation, 4]]
     : [['Joining as', roleLabel, 0], ['Team', f.team, 1]];
 
   return (
@@ -133,7 +141,7 @@ export function Login({ onLogin, emailLink, staff, initialMode = 'join', onHome 
         {onHome ? <button type="button" className="routeHome" onClick={onHome} aria-label="Back to the website"><Icon d={I.arrowLeft} size={18} /><Logo small /></button> : <Logo small />}
         <button type="button" className="routeSwitch" onClick={() => { setMode(mode === 'join' ? 'email' : 'join'); setErr(''); setSent(false); }}>
           <Icon d={mode === 'join' ? I.key : I.arrowLeft} size={16} />
-          <span>{mode === 'join' ? <><span className="wideOnly">Saved your account? </span><b>Sign in</b></> : 'Back to sign-up'}</span>
+          <span>{mode === 'join' ? <><span className="wideOnly">Already applied? </span><b>Sign in</b></> : 'Back to sign-up'}</span>
         </button>
       </div>
 
@@ -141,15 +149,20 @@ export function Login({ onLogin, emailLink, staff, initialMode = 'join', onHome 
         {mode === 'email' ? (
           <div className="routeStage" ref={stage} key="email">
             <span className="stopTag">Welcome back</span>
-            <p className="big">Send a sign-in link to <Blank required type="email" aria-label="Email you saved to your account" placeholder="your saved email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />.</p>
+            <p className="big">
+              My email is <Blank required type="email" aria-label="Email you applied with" placeholder="your email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
+              {' '}and my password is <Blank required type="password" aria-label="Password" placeholder="your password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />.
+            </p>
+            <p className="routeHint">Accepted? You go straight into the Hub. Still waiting? You will see your application status.</p>
             {sent && <p className="routeHint" role="status">Done. Check your inbox for the sign-in link.</p>}
             {err && <p className="routeErr" role="alert">{err}</p>}
             <div className="routeNav">
-              <button className="goBtn" disabled={busy || !EMAIL_RE.test(email.trim())}>
-                <span className="goText"><small>Welcome back</small><b>{busy ? 'Sending…' : 'Email me a link'}</b></span>
-                <span className="goIcon" aria-hidden="true"><Icon d={I.mail} size={20} /></span>
+              <button className="goBtn" disabled={busy || !EMAIL_RE.test(email.trim()) || !password}>
+                <span className="goText"><small>Welcome back</small><b>{busy ? 'Signing in…' : 'Open the Hub'}</b></span>
+                <span className="goIcon" aria-hidden="true"><Icon d={I.arrowRight} size={20} /></span>
               </button>
             </div>
+            <p className="routeFine">Forgot your password? <button type="button" className="linkInline" disabled={busy || !EMAIL_RE.test(email.trim())} onClick={sendLink}>Email me a sign-in link</button></p>
           </div>
         ) : (
           <div className="routeStage" ref={stage} key={step}>
@@ -167,18 +180,21 @@ export function Login({ onLogin, emailLink, staff, initialMode = 'join', onHome 
                   </select>
                 </span>.
               </p>
-            ) : (
+            ) : (<>
               <p className="big">
                 Sawubona! My name is <Blank required maxLength={80} aria-label="Your name" placeholder="your name" value={f.name} onChange={set('name')} autoComplete="name" />,
-                and I want a seat at the hackathon.
+                {' '}I'm <Blank required inputMode="numeric" maxLength={3} aria-label="Your age in years" placeholder="age" value={f.age}
+                  onChange={(e) => setF({ ...f, age: e.target.value.replace(/\D/g, '').slice(0, 3) })} aria-invalid={f.age !== '' && !validAge(f.age)} />
+                {' '}years old, and I want a seat at the hackathon.
               </p>
-            ))}
+              {f.age !== '' && !validAge(f.age) && <p className="routeHint" role="status">Enter your age in years, as a number between {AGE_MIN} and {AGE_MAX}.</p>}
+            </>))}
             {step === 1 && (hacker ? <>
               <p className="big">
                 My crew is called <Blank required maxLength={60} aria-label="Team name" placeholder="team name" value={f.team} onChange={set('team')} />,
                 and our secret password is <Blank required type="password" minLength={4} aria-label="Team code, at least 4 characters" placeholder="4+ characters" value={f.teamCode} onChange={set('teamCode')} />.
               </p>
-              <p className="routeHint">New team? Make one up and share it with your crew. Joining one? Ask a teammate for it.</p>
+              <p className="routeHint">Everyone enters as a team, even a team of one. New team? Make up a name and password, and share them with your crew if you have one. Joining a team? Ask a teammate for them.</p>
             </> : (
               <p className="big">
                 I'm with <Blank required maxLength={60} aria-label="Team or group" placeholder="your group" value={f.team} onChange={set('team')} />,
@@ -189,19 +205,20 @@ export function Login({ onLogin, emailLink, staff, initialMode = 'join', onHome 
               <p className="big">
                 Drop me a line at <Blank required type="email" maxLength={200} aria-label="Email" placeholder="your email" value={f.email} onChange={set('email')} autoComplete="email" />
                 {' '}or call me on <Blank type="tel" maxLength={30} aria-label="Phone (optional)" placeholder="phone (optional)" value={f.phone} onChange={set('phone')} autoComplete="tel" />.
+                {' '}To get back in, my password is <Blank required type="password" minLength={8} maxLength={72} aria-label="Choose a password, at least 8 characters" placeholder="8+ characters" value={f.password} onChange={set('password')} autoComplete="new-password" />.
               </p>
             )}
             {hacker && step === 3 && (
               <p className="big">
-                I'm from <Blank required maxLength={200} aria-label="School, university or organisation" placeholder="school or organisation" value={f.organisation} onChange={set('organisation')} />,
+                I'm from <Blank required maxLength={200} aria-label="University, college, school or organisation" placeholder="university, college or organisation" value={f.organisation} onChange={set('organisation')} />,
                 and I bring <Blank maxLength={500} aria-label="Skills (optional)" placeholder="skills (optional)" value={f.skills} onChange={set('skills')} /> to the table.
               </p>
             )}
             {hacker && step === 4 && <>
-              <p className="big lead">From up here, this is why I want in:</p>
+              <p className="big lead">From up here, this is the solution I want to build:</p>
               <div className="postcard">
-                <small>Postcard to the organisers</small>
-                <textarea data-blank required rows={5} maxLength={1000} aria-label="Why do you want to take part?" placeholder="Dear organisers…" value={f.motivation} onChange={set('motivation')} />
+                <small>My solution for Mpumalanga tourism</small>
+                <textarea data-blank required rows={5} maxLength={1000} aria-label="Describe your solution" placeholder="The problem I want to fix, and how my solution makes tourism here better, easier or more convenient…" value={f.motivation} onChange={set('motivation')} />
               </div>
             </>}
             {step === last && <>
@@ -215,7 +232,7 @@ export function Login({ onLogin, emailLink, staff, initialMode = 'join', onHome 
                   {rows.map(([label, value, at]) => (
                     <div key={label} className="passRow">
                       <small>{label}</small>
-                      <span className={label === 'Why' ? 'quote' : ''}>{label === 'Why' ? `“${value}”` : value}</span>
+                      <span className={label === 'Solution' ? 'quote' : ''}>{label === 'Solution' ? `“${value}”` : value}</span>
                       <button type="button" onClick={() => go(at)} aria-label={`Edit ${label}`}>Edit</button>
                     </div>
                   ))}

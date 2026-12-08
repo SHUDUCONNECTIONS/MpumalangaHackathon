@@ -25,7 +25,7 @@ run('database rules', () => {
     made.push(data.user.id);
     const joined = await c.rpc('join_hackathon', {
       p_name: `Test ${team}`, p_team: team, p_role: 'Hackers', p_code: '', p_team_code: 'secret-1',
-      p_email: 'test@example.com', p_phone: '', p_organisation: 'Test', p_skills: '', p_motivation: 'Testing the rules',
+      p_email: 'test@example.com', p_phone: '', p_organisation: 'Test', p_skills: '', p_motivation: 'Testing the rules', p_age: 21,
     });
     if (joined.error) throw joined.error;
     if (approve) await admin.from('profiles').update({ status: 'approved' }).eq('id', data.user.id);
@@ -62,6 +62,21 @@ run('database rules', () => {
     expect((await a.from('announcements').insert({ title: 'fake', body: 'fake' })).error).not.toBeNull();
     expect((await a.from('scores').insert({ submission_id: 1, impact: 10, innovation: 10, technical: 10, pitch: 10 })).error).not.toBeNull();
     expect((await a.from('settings').upsert({ key: 'deadline', value: { ts: 0 } })).error).not.toBeNull();
+  });
+
+  it('stops accepting hackers once every place is taken', async () => {
+    const before = (await admin.from('settings').select('value').eq('key', 'max_hackers').maybeSingle()).data;
+    const { count } = await admin.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'Hackers').eq('status', 'approved');
+    await hacker(`rls-c-${tag}`, false);
+    const accept = () => admin.from('profiles').update({ status: 'approved' }).eq('id', made[made.length - 1]);
+    try {
+      await admin.from('settings').upsert({ key: 'max_hackers', value: { n: count } });
+      expect((await accept()).error?.message).toMatch(/places are taken/);
+      await admin.from('settings').upsert({ key: 'max_hackers', value: { n: count + 1 } });
+      expect((await accept()).error).toBeNull();
+    } finally {
+      await admin.from('settings').upsert({ key: 'max_hackers', value: before?.value ?? { n: 100 } });
+    }
   });
 
   it('needs the right code to move team', async () => {

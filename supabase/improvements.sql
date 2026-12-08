@@ -18,7 +18,8 @@ drop policy if exists "submission files read" on storage.objects;
 create policy "submission files read" on storage.objects for select to authenticated using (
   bucket_id = 'submissions' and (
     public.my_role() in ('Judge','Organiser')
-    or exists (select 1 from public.profiles p where p.id::text = (storage.foldername(name))[1] and p.team = public.my_team())
+    -- objects.name, not plain name: inside this subquery "name" would mean profiles.name (the person's name).
+    or exists (select 1 from public.profiles p where p.id::text = (storage.foldername(objects.name))[1] and p.team = public.my_team())
   )
 );
 drop policy if exists "submission files upload" on storage.objects;

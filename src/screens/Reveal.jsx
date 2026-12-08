@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { challenges } from '../data.js';
 import { computeResults } from '../scoring.js';
 import { useStored } from '../lib.js';
 import { Icon, I, Logo } from '../ui.jsx';
@@ -52,7 +51,6 @@ export function Reveal({ back, submissions, scores, weights }) {
               <small>{place(latestPlace)}</small>
               <h1>{latest.sub.team}</h1>
               <p>{latest.sub.title}</p>
-              <span>{challenges.find((c) => String(c.id) === String(latest.sub.category))?.title}</span>
             </div>
           ) : <p className="revealHint">And the results are…</p>}
         </div>

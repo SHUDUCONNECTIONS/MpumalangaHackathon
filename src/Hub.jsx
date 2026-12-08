@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTable, useSetting, useOnline, supabase, pushAnnouncement } from './backend.js';
 import { DEFAULT_WEIGHTS, formatStamp } from './scoring.js';
+import { event } from './data.js';
 import { useT } from './i18n.jsx';
 import { useStored, pad, useCountdown } from './lib.js';
 import { Icon, I } from './ui.jsx';
 import { Home } from './screens/Home.jsx';
 import { ChatList, ChatRoom } from './screens/Chat.jsx';
 import { Announcements } from './screens/Announcements.jsx';
-import { Challenges } from './screens/Challenges.jsx';
+import { Brief } from './screens/Brief.jsx';
 import { Timer } from './screens/Timer.jsx';
 import { Programme } from './screens/Programme.jsx';
 import { Submit } from './screens/Submit.jsx';
@@ -19,6 +20,8 @@ import { HelpDesk } from './screens/HelpDesk.jsx';
 import { Dashboard } from './screens/Dashboard.jsx';
 import { TeamFinder } from './screens/TeamFinder.jsx';
 import { Reveal } from './screens/Reveal.jsx';
+import { Rules } from './screens/Rules.jsx';
+import { Photos } from './screens/Photos.jsx';
 
 export default function Main({ user, logout }) {
   const { t: tr } = useT();
@@ -45,6 +48,7 @@ export default function Main({ user, logout }) {
   const [minSetting, saveMin] = useSetting('min_judges', staff);
   const [gallerySetting, saveGallery] = useSetting('gallery_public', isOrganiser);
   const minJudges = minSetting?.n ?? 2;
+  const [limitSetting] = useSetting('max_hackers', isOrganiser);
   const [counts, setCounts] = useState({});
   // Organisers also receive pending/rejected applicants; everyone else only sees approved people.
   const profileRows = allProfiles.filter((p) => p.status === 'approved');
@@ -90,7 +94,7 @@ export default function Main({ user, logout }) {
     if (error) notify(error.message); else reloadAnns();
   };
   const addSubmission = async (x, file) => {
-    const row = { title: x.title, category: String(x.category), descr: x.desc, demo: x.demo, repo: x.repo, updated_at: new Date().toISOString() };
+    const row = { title: x.title, category: 'open', descr: x.desc, demo: x.demo, repo: x.repo, updated_at: new Date().toISOString() };
     if (file) {
       if (file.size > 10 * 1024 * 1024) { notify('File is larger than 10 MB'); return false; }
       const path = `${user.id}/${Date.now()}-${file.name.replace(/[^\w.-]/g, '_')}`;
@@ -123,7 +127,11 @@ export default function Main({ user, logout }) {
   };
   const review = async (id, status, note = '') => {
     const { error } = await supabase.rpc('review_application', { p_id: id, p_status: status, p_note: note });
-    if (error) notify(error.message); else { reloadApps(); notify(status === 'approved' ? 'Approved' : 'Rejected'); }
+    if (error) notify(error.message); else { reloadApps(); notify(status === 'approved' ? 'Accepted' : 'Rejected'); }
+  };
+  const reviewTeam = async (team, status, note = '') => {
+    const { error } = await supabase.rpc('review_team', { p_team: team, p_status: status, p_note: note });
+    if (error) notify(error.message); else { reloadApps(); notify(status === 'approved' ? 'Team accepted' : 'Team rejected'); }
   };
   const savePost = async (f) => {
     const { error } = await supabase.from('team_posts').upsert({ kind: f.kind, skills: f.skills.trim(), note: f.note.trim() }, { onConflict: 'user_id' });
@@ -225,13 +233,13 @@ export default function Main({ user, logout }) {
           {screen === 'chat' && <ChatList key={chatTab} unreadBy={unreadBy} initialTab={chatTab} openChat={openChat} back={() => go('home')} messages={messages} user={user} />}
           {screen === 'room' && <ChatRoom id={chatId} back={back} messages={messages} send={send} delMsg={delMsg} pending={outbox.filter((o) => o.channel === chatId)} user={user} />}
           {screen === 'alerts' && <Announcements back={() => go('home')} anns={anns} postAnn={postAnn} delAnn={delAnn} isOrganiser={isOrganiser} />}
-          {screen === 'challenges' && <Challenges back={back} go={go} />}
+          {screen === 'brief' && <Brief back={back} go={go} />}
           {screen === 'timer' && <Timer deadline={deadline} setDeadline={setDeadline} isOrganiser={isOrganiser} back={back} />}
           {screen === 'programme' && <Programme back={back} />}
           {screen === 'submit' && <Submit back={back} addSubmission={addSubmission} frozen={frozen} existing={submissions.find((x) => x.team === user.team)} />}
           {screen === 'dashboard' && isOrganiser && <Dashboard back={back} profiles={profileRows} submissions={submissions} scores={scoreRows} messages={msgRows.length} pending={pendingCount}
             gallery={Boolean(gallerySetting?.on)} setGallery={(on) => saveGallery({ on })} />}
-          {screen === 'applications' && isOrganiser && <Applications back={back} profiles={allProfiles} apps={appRows} review={review} />}
+          {screen === 'applications' && isOrganiser && <Applications back={back} profiles={allProfiles} apps={appRows} review={review} reviewTeam={reviewTeam} limit={limitSetting?.n ?? event.places} />}
           {screen === 'judging' && staff && <Judging back={back} user={user} submissions={submissions} scores={scoreRows} saveScore={saveScore} delSubmission={delSubmission}
             counts={counts} profiles={allProfiles} weights={weights} setWeights={saveWeights} minJudges={minJudges} setMinJudges={(n) => saveMin({ n })} present={() => go('reveal')} />}
           {screen === 'reveal' && isOrganiser && <Reveal back={back} submissions={submissions} scores={scoreRows} weights={weights} />}
@@ -242,6 +250,8 @@ export default function Main({ user, logout }) {
           {screen === 'mysubs' && <MySubmissions back={back} submissions={submissions} user={user} go={go} />}
           {screen === 'resources' && <Resources back={back} />}
           {screen === 'faqs' && <Faqs back={back} />}
+          {screen === 'rules' && <Rules back={back} />}
+          {screen === 'photos' && <Photos back={back} isOrganiser={isOrganiser} notify={notify} />}
           {screen === 'privacy' && <Privacy back={back} />}
           {screen === 'settings' && <Settings back={back} user={user} go={go} reset={async () => { await logout(); localStorage.clear(); location.reload(); }} />}
         </div>

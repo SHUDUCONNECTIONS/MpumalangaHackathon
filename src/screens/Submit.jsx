@@ -1,25 +1,24 @@
 import { FileLink } from '../files.jsx';
 import { useState } from 'react';
 import { isSafeUrl } from '../safe.js';
-import { challenges } from '../data.js';
-import { useStored } from '../lib.js';
 import { Header } from '../ui.jsx';
 
 export function Submit({ back, addSubmission, existing, frozen }) {
-  const [mine] = useStored('challenge', null);
   const [step, setStep] = useState(0);
   const [done, setDone] = useState(false);
   const [busy, setBusy] = useState(false);
   const [file, setFile] = useState(null);
+  // Fixed when the screen opens: once saved, `existing` is the new row, which would turn "submitted" into "updated".
+  const [isUpdate] = useState(Boolean(existing));
   const [f, setF] = useState({
-    title: existing?.title || '', category: existing ? String(existing.category) : mine ? String(mine) : '',
+    title: existing?.title || '',
     desc: existing?.desc || '', demo: existing?.demo || '', repo: existing?.repo || '',
   });
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   const steps = ['Details', 'Demo & Files', 'Repository', 'Review'];
   const demoOk = isSafeUrl(f.demo);
   const repoOk = isSafeUrl(f.repo);
-  const valid = [f.title && f.category && f.desc, demoOk, repoOk, demoOk && repoOk][step];
+  const valid = [f.title && f.desc, demoOk, repoOk, demoOk && repoOk][step];
   const next = async () => {
     if (step < 3) return setStep(step + 1);
     setBusy(true);
@@ -36,7 +35,7 @@ export function Submit({ back, addSubmission, existing, frozen }) {
   if (done) return (
     <div className="screen">
       <Header photo="p8" title="Submit Your Project" onBack={back} />
-      <div className="sheet center"><h3>Project {existing ? 'updated' : 'submitted'}</h3><p>You can update it any time before code freeze.</p><button className="btn" onClick={back}>Done</button></div>
+      <div className="sheet center"><h3>Project {isUpdate ? 'updated' : 'submitted'}</h3><p>You can update it any time before code freeze.</p><button className="btn" onClick={back}>Done</button></div>
     </div>
   );
   return (
@@ -46,12 +45,6 @@ export function Submit({ back, addSubmission, existing, frozen }) {
         <div className="steps">{steps.map((s, i) => <div key={s} className={i <= step ? 'on' : ''}><span>{i + 1}</span><small>{s}</small></div>)}</div>
         {step === 0 && <>
           <label>Project Title *<input placeholder="Enter your project title" value={f.title} onChange={set('title')} /></label>
-          <label>Challenge Category *
-            <select value={f.category} onChange={set('category')}>
-              <option value="">Select a challenge</option>
-              {challenges.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
-            </select>
-          </label>
           <label>Project Description *
             <textarea maxLength={500} rows={4} placeholder="Describe your solution, impact and key features…" value={f.desc} onChange={set('desc')} />
             <small className="count">{f.desc.length}/500</small>
@@ -68,7 +61,6 @@ export function Submit({ back, addSubmission, existing, frozen }) {
         {step === 3 && (
           <div className="review">
             <p><small>Title</small>{f.title}</p>
-            <p><small>Challenge</small>{challenges.find((c) => String(c.id) === String(f.category))?.title}</p>
             <p><small>Description</small>{f.desc}</p>
             <p><small>Demo</small>{f.demo || '—'}</p>
             <p><small>File</small>{file ? file.name : existing?.file_url ? 'Keeping current file' : '—'}</p>

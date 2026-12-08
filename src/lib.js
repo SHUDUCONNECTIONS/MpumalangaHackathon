@@ -43,8 +43,8 @@ export const ago = (iso) => {
   return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : `${Math.floor(m / 60)} h ${m % 60} min ago`;
 };
 
-export function downloadCsv(name, text) {
-  const url = URL.createObjectURL(new Blob([text], { type: 'text/csv' }));
+export function downloadCsv(name, text, type = 'text/csv') {
+  const url = URL.createObjectURL(new Blob([text], { type }));
   const a = document.createElement('a');
   a.href = url; a.download = name; a.click();
   URL.revokeObjectURL(url);

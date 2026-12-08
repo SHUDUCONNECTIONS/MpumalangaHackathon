@@ -17,7 +17,7 @@ export function Dashboard({ back, profiles, submissions, scores, messages, pendi
     <Page title="Dashboard" photo="p4" back={back}>
       <div className="statGrid">{stats.map(([l, v]) => <div key={l} className="stat"><b>{v}</b><small>{l}</small></div>)}</div>
       <label className="toggleRow"><input type="checkbox" checked={gallery} onChange={(e) => setGallery(e.target.checked)} /> Show projects on the public website</label>
-      <p className="credit">Lists each team's title, challenge, description and links on the website for anyone to see. Uploaded files and scores stay private. Turn this on after judging.</p>
+      <p className="credit">Lists each team's title, description and links on the website for anyone to see. Uploaded files and scores stay private. Turn this on after judging.</p>
       <h3 className="pageTitle">Teams without a submission</h3>
       {missing.length === 0 ? <p className="empty">Every team has submitted.</p> : missing.map((t) => <p key={t} className="credit">{t}</p>)}
       <button className="btn small" onClick={() => downloadCsv('participants.csv', ['Name,Team,Role', ...profiles.map((p) => [p.name, p.team, p.role].map((v) => `"${String(v).replace(/"/g, '""')}"`).join(','))].join('\n'))}>Export participants CSV</button>

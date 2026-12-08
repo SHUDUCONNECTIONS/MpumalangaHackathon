@@ -2,7 +2,6 @@ import { FileLink } from '../files.jsx';
 import { useState } from 'react';
 import { safeHref } from '../safe.js';
 import { CRITERIA, MIN_SCORES_TO_ADJUST, computeResults, maxTotal, resultsToCsv } from '../scoring.js';
-import { challenges } from '../data.js';
 import { useStored, downloadCsv } from '../lib.js';
 import { Icon, I, Page } from '../ui.jsx';
 
@@ -10,12 +9,10 @@ export function ScoreCard({ sub, mine, onSave, onDelete, isOrganiser, judges, mi
   const [open, setOpen] = useState(false);
   const [v, setV] = useState({ impact: mine?.impact ?? 5, innovation: mine?.innovation ?? 5, technical: mine?.technical ?? 5, pitch: mine?.pitch ?? 5, comment: mine?.comment ?? '' });
   const [saved, setSaved] = useState(false);
-  const title = challenges.find((c) => String(c.id) === String(sub.category))?.title;
   const short = judges !== undefined && judges < minJudges;
   return (
     <div className="ann scoreCard">
       <div className="grow">
-        <span className="chip General">{title}</span>{' '}
         {short && <span className="chip Important">Needs {minJudges - judges} more judge{minJudges - judges === 1 ? '' : 's'}</span>}
         <button type="button" className="linkTitle" aria-expanded={open} onClick={() => setOpen(!open)}><b>{sub.title} <small>— {sub.team}{mine ? ' ✓ scored' : ''}</small></b></button>
         {open && <>

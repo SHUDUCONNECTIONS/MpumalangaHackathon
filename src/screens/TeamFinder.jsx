@@ -34,7 +34,8 @@ export function TeamFinder({ back, user, posts, members, save, remove, switchTea
         </div>
       ))}
       {hacker && <>
-        <form className="form" onSubmit={(e) => run(e, () => save(f))}>
+        {/* Show the list the post went into, so it appears straight away. */}
+        <form className="form" onSubmit={(e) => run(e, async () => { await save(f); setTab(f.kind); })}>
           <h3 className="pageTitle">{mine ? 'Your post' : 'Add a post'}</h3>
           <label>I am…
             <select value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}>

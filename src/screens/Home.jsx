@@ -6,14 +6,16 @@ export function Home({ go, deadline, unread, isOrganiser, pending, helpWaiting }
   const t = useCountdown(deadline);
   const { t: tr } = useT();
   const tiles = [
-    [tr('home.chat'), tr('home.chat.sub'), 'chat', 'chat', '#22b573'],
-    [tr('home.alerts'), tr('home.alerts.sub'), 'alerts', 'mega', '#f5a623'],
-    [tr('home.challenges'), tr('home.challenges.sub'), 'challenges', 'bulb', '#7c5cff'],
-    [tr('home.programme'), tr('home.programme.sub'), 'programme', 'cal', '#17b8a6'],
-    [tr('home.help'), helpWaiting ? tr('home.help.waiting', { n: helpWaiting }) : tr('home.help.sub'), 'help', 'team', '#eb4d6b'],
+    [tr('home.chat'), tr('home.chat.sub'), 'chat', 'chat', '#1f9d6b'],
+    [tr('home.alerts'), tr('home.alerts.sub'), 'alerts', 'mega', '#e09a26'],
+    [tr('home.brief'), tr('home.brief.sub'), 'brief', 'bulb', '#7b5cd6'],
+    [tr('home.programme'), tr('home.programme.sub'), 'programme', 'cal', '#13958a'],
+    [tr('home.help'), helpWaiting ? tr('home.help.waiting', { n: helpWaiting }) : tr('home.help.sub'), 'help', 'team', '#d9455f'],
     isOrganiser
-      ? [tr('home.applications'), pending ? tr('home.applications.pending', { n: pending }) : tr('home.applications.sub'), 'applications', 'user', '#2f80ed']
-      : [tr('home.submit'), tr('home.submit.sub'), 'submit', 'upload', '#2f80ed'],
+      ? [tr('home.applications'), pending ? tr('home.applications.pending', { n: pending }) : tr('home.applications.sub'), 'applications', 'user', '#2f6fd0']
+      : [tr('home.submit'), tr('home.submit.sub'), 'submit', 'upload', '#2f6fd0'],
+    [tr('menu.rules'), tr('home.rules.sub'), 'rules', 'trophy', '#b7791f'],
+    [tr('menu.photos'), tr('home.photos.sub'), 'photos', 'image', '#6b7f3a'],
   ];
   return (
     <div className="screen">
@@ -34,11 +36,15 @@ export function Home({ go, deadline, unread, isOrganiser, pending, helpWaiting }
             <div><b>{t.s}</b><small>{tr('timer.seconds')}</small></div>
           </div>
         </button>
-        <div className="grid3">
-          {tiles.map(([title, sub, to, ic]) => (
-            <button key={to} className="tile" onClick={() => go(to)}>
-              <span className="tileIcon"><Icon d={I[ic]} /></span>
-              <b>{title}</b><small>{sub}</small>
+        {/* Bento layout: big photo tile (chat), wide banner (Mentor Help), the rest small. Indexes match `tiles`. */}
+        <div className="bento">
+          {tiles.map(([title, sub, to, ic, color], i) => (
+            <button key={to} className={`tile ${['tileBig', '', '', '', 'tileWide', '', '', ''][i]}`} style={{ '--c': color, '--i': i, gridArea: `t${i}` }} onClick={() => go(to)}>
+              <span className="tileIcon"><Icon d={I[ic]} size={26} duo /></span>
+              <span className="tileText"><b>{title}</b><small>{sub}</small></span>
+              <span className="tileGhost" aria-hidden="true"><Icon d={I[ic]} size={96} /></span>
+              {i === 0 && unread > 0 && <em className="tileBadge">{unread}</em>}
+              {(i === 0 || i === 4) && <span className="tileGo" aria-hidden="true"><Icon d={I.arrowRight} size={18} /></span>}
             </button>
           ))}
         </div>
