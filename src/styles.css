@@ -1064,3 +1064,69 @@ html { scroll-behavior: smooth; }
   .siteCtas { margin-top: 16px; }
   .heroMeta .coords { display: none; }
 }
+
+/* ---------- website facelift (public site only) ----------
+   Softer depth, rounder shapes, calmer colour and a frosted nav, on top of the rules above.
+   Delete this whole block to go back to the earlier hard-edged look. */
+.site {
+  --cobalt: #1f3fa6; --chili: #c8321e; --sun: #f7b52a; --leaf: #0b6b44;
+  --radius: 24px;
+  --stroke: 1.5px solid rgba(21, 18, 15, .92);
+  --hard: 0 26px 40px -26px rgba(10, 8, 6, .6), 0 4px 10px -2px rgba(10, 8, 6, .16);
+  --hard-sm: 0 14px 22px -16px rgba(10, 8, 6, .55), 0 2px 6px rgba(10, 8, 6, .12);
+  --lift: 0 32px 48px -24px rgba(10, 8, 6, .65), 0 8px 16px -2px rgba(10, 8, 6, .2);
+}
+
+/* navigation: frosted once you scroll */
+.siteNav.solid { background: rgba(21, 18, 15, .78); -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4); border-bottom-color: rgba(255, 255, 255, .12); }
+.siteLinks a { position: relative; padding: 4px 0; }
+.siteLinks a::after { content: ''; position: absolute; left: 0; right: 0; bottom: -2px; height: 2px; border-radius: 2px; background: var(--sun); transform: scaleX(0); transform-origin: left; transition: transform .25s; }
+.siteLinks a:hover::after { transform: scaleX(1); }
+
+/* buttons lift instead of sliding onto a hard shadow */
+.site .goBtn, .siteGhost.big { border-radius: 20px; transition: transform .18s, box-shadow .18s; }
+.site .goBtn:not(:disabled):hover, .siteGhost.big:hover { transform: translateY(-3px); box-shadow: var(--lift); }
+.site .goBtn:not(:disabled):active, .siteGhost.big:active { transform: translateY(0); box-shadow: var(--hard-sm); }
+.site .goBtn { background: linear-gradient(180deg, #ffc23d, var(--sun)); }
+.site .goBtn:not(:disabled):hover { background: linear-gradient(180deg, #ffc23d, var(--sun)); }
+.sitePill { border: 0; box-shadow: 0 6px 14px -6px rgba(247, 181, 42, .7); }
+
+/* hero: frosted chips instead of tilted stickers */
+.heroMeta > span { padding: 7px 14px; border: 1px solid rgba(255, 255, 255, .3); border-radius: 999px; background: rgba(21, 18, 15, .4); color: #fff; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.heroMeta > span:nth-of-type(2) { background: var(--sun); border-color: var(--sun); color: var(--ink); transform: none; }
+.heroMeta > .routeShield { background: var(--leaf); border-color: rgba(255, 255, 255, .35); }
+.siteHero h1 { letter-spacing: -.02em; text-shadow: 0 2px 24px rgba(0, 0, 0, .35); }
+.siteLead { text-shadow: 0 1px 12px rgba(0, 0, 0, .5); }
+.sceneNote { transform: none; border-radius: var(--radius); }
+
+/* ticker: a dark band with gold type */
+.marquee { padding: 12px 0; background: var(--ink); color: var(--sun); border-block: 0; }
+.marquee span { font-size: clamp(18px, 2vw, 26px); letter-spacing: 0; }
+.marquee i { color: var(--paper); opacity: .5; }
+
+/* section rhythm and headings */
+.siteSection { padding-block: clamp(72px, 9vw, 128px); }
+.siteEyebrow { padding: 7px 14px; border-radius: 999px; transform: none; letter-spacing: .02em; }
+.siteSection h2 { max-width: 17ch; margin-bottom: 36px; letter-spacing: -.02em; line-height: .98; }
+.sectionHead h2 { margin-bottom: 0; }
+.siteBrief { line-height: 1.55; }
+
+/* cards: rounder, softer */
+.siteSteps li, .siteCard, .siteDay, .sitePrizes > div, .siteRules li, .faqCard, .galleryCard { border-radius: var(--radius); }
+.siteFeatures > div, .statsRow > div { border-radius: 20px; }
+.statsRow > div:nth-child(2) { transform: none; }
+.siteCard:hover { box-shadow: var(--lift); }
+.siteSteps li, .siteRules li, .siteFeatures > div, .sitePrizes > div { transition: transform .2s, box-shadow .2s; }
+.siteSteps li:hover, .siteRules li:hover, .siteFeatures > div:hover, .sitePrizes > div:hover { transform: translateY(-4px); box-shadow: var(--lift); }
+.sitePrizes > div.first { background: linear-gradient(135deg, #ffc43d, #f0a416); }
+.landmarkTag { border-radius: 999px; border-width: 1px; box-shadow: var(--hard-sm); }
+.phoneMock { box-shadow: 0 44px 60px -30px rgba(0, 0, 0, .75), 0 0 0 2px rgba(255, 255, 255, .14); }
+
+/* FAQ: two even columns, so no tile is left with an empty yellow gap */
+.faqGrid { grid-template-columns: repeat(2, 1fr); gap: 20px; }
+.faqCard:first-child, .faqCard:last-child { grid-column: auto; }
+.faqCard { gap: 8px; padding: clamp(22px, 2.4vw, 30px); }
+.faqCard:hover { transform: translateY(-4px); box-shadow: var(--lift); }
+.faqCard > span { width: 48px; height: 48px; border-radius: 14px; box-shadow: var(--hard-sm); }
+.faqCard:nth-child(6n + 5) > span { box-shadow: none; }
+@media (max-width: 760px) { .faqGrid { grid-template-columns: 1fr; } }
