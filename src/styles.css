@@ -630,7 +630,7 @@ button, .nav button, .tabs button { min-height: 44px; }
 .phoneMock { width: min(290px, 78vw); aspect-ratio: 9 / 18.5; padding: 11px; border-radius: 44px; background: var(--ink); box-shadow: 12px 12px 0 var(--sun); transform: rotate(3deg); animation: floaty 5s ease-in-out infinite; }
 @keyframes floaty { 50% { transform: rotate(1.5deg) translateY(-12px); } }
 .pmScreen { position: relative; display: flex; flex-direction: column; height: 100%; overflow: hidden; border-radius: 34px; background: #e9efec; color: #14221d; }
-.pmHero { padding: 24px 16px 44px; border-radius: 0 0 26px 26px; color: #fff; background: linear-gradient(180deg, rgba(8, 45, 36, .3), rgba(8, 45, 36, .85)), url('/images/route/blyde-1280.jpg') center / cover; }
+.pmHero { padding: 24px 16px 44px; border-radius: 0 0 26px 26px; color: #fff; background: linear-gradient(180deg, rgba(8, 45, 36, .3), rgba(8, 45, 36, .85)), url('/images/route/blyde-640.jpg') center / cover; }
 .pmHero b { display: block; margin-top: 14px; font-size: 17px; line-height: 1.15; }
 .pmTimer { position: relative; margin: -30px 12px 0; padding: 12px; border-radius: 18px; background: #fff; text-align: center; box-shadow: 0 8px 20px rgba(0, 0, 0, .12); }
 .pmTimer small { font-size: 9.5px; color: #7a8a84; }
@@ -1130,3 +1130,16 @@ html { scroll-behavior: smooth; }
 .faqCard > span { width: 48px; height: 48px; border-radius: 14px; box-shadow: var(--hard-sm); }
 .faqCard:nth-child(6n + 5) > span { box-shadow: none; }
 @media (max-width: 760px) { .faqGrid { grid-template-columns: 1fr; } }
+
+/* keyboard users: a link to jump past the navigation, shown only when it has focus */
+.skipLink { position: fixed; z-index: 100; top: 10px; left: 10px; padding: 12px 18px; border-radius: 12px; background: var(--sun); color: var(--ink); font-weight: 800; text-decoration: none; transform: translateY(-200%); }
+.skipLink:focus { transform: none; }
+.site main:focus { outline: none; }
+/* navigation labels stay on one line; the gaps shrink on narrower laptops */
+.siteLinks a { white-space: nowrap; }
+@media (max-width: 1240px) { .siteNav { gap: 20px; } .siteLinks { gap: 16px; } }
+@media (max-width: 1040px) { .wideSignIn { display: none; } }
+@media (max-width: 350px) { .siteNav { gap: 6px; padding-inline: 10px; } .siteActions { gap: 6px; } .sitePill, .siteGhost { padding: 0 11px; } }
+
+/* iPhones zoom the page when a field under 16px is focused: keep every field at 16px on phones. */
+@media (max-width: 699px) { input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea { font-size: 16px; } }

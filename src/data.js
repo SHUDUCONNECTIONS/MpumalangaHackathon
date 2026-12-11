@@ -15,13 +15,13 @@ export function getChats(user) {
 // NOTE: sample content - replace with the real event details. Shown on the public website.
 export const event = {
   name: 'Mpumalanga Tourism Hackathon',
-  dates: '10 December',
+  dates: '14 February',
   place: 'Mpumalanga, South Africa',
   places: 100, // shown on the website; the limit itself is the max_hackers setting (supabase/capacity.sql)
   tagline: 'One day, one open brief: build something that makes tourism in Mpumalanga better.',
   // South African time (+02:00). The website counts down to `start`, and says "Happening now" until `end`.
-  start: '2026-12-10T08:00:00+02:00',
-  end: '2026-12-10T19:30:00+02:00',
+  start: '2027-02-14T08:00:00+02:00',
+  end: '2027-02-14T19:30:00+02:00',
   // After this the website swaps "Apply now" for "Sign in". Empty = applications close when the event starts.
   // The website only: the database still accepts applications (organisers can reject late ones).
   applyUntil: '',
@@ -44,7 +44,7 @@ export const brief = {
 
 // NOTE: sample content - replace times, venues and links with the real event details.
 export const programme = {
-  'Dec 10': [
+  'Feb 14': [
     ['08:00', 'Registration & breakfast', 'Main foyer', 'food'],
     ['09:00', 'Opening ceremony & briefing', 'Main hall', 'mega'],
     ['10:00', 'Hacking begins', 'Hack floor', 'code'],
@@ -56,7 +56,7 @@ export const programme = {
   ],
 }; // [time, title, location, icon]
 export const days = [
-  ['Dec 10', 'Thu'],
+  ['Feb 14', 'Sun'],
 ];
 export const faqs = [
   ['Who can take part?', 'Any accepted hacker. Everyone enters as a team, and a team can be just one person.', 'team'],

@@ -6,19 +6,24 @@
     <meta name="theme-color" content="#0b4a3c" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" href="/icon.svg" />
+    <!-- The first photo of the website's slideshow, fetched at once; the browser picks the size that fits the screen. -->
+    <link rel="preload" as="image" fetchpriority="high" imagesizes="(max-width: 700px) 66vw, 100vw" imagesrcset="/images/route/graskop-640.jpg 640w, /images/route/graskop-960.jpg 960w, /images/route/graskop-1280.jpg 1280w, /images/route/graskop-1920.jpg 1920w" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Fraunces:ital,opsz,wght@0,9..144,300..500;1,9..144,300..500&family=Inter:wght@400;500;600;700;800;900&family=Nunito:ital,wght@0,600..900;1,700..900&display=swap" />
-    <title>Mpumalanga Tourism Hackathon · 10 December</title>
+    <title>Mpumalanga Tourism Hackathon · 14 February</title>
     <meta name="description" content="One day, one open brief: build something that makes tourism in Mpumalanga better. Apply as a team of 1 to 5. Prizes, mentors and incubation for the best solutions." />
     <!-- Link previews on WhatsApp, LinkedIn, X and Facebook. Some apps need og:image as a full https:// address: add your domain in front once the site is live. -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Mpumalanga Tourism Hackathon" />
     <meta property="og:title" content="Code the Panorama Route · Mpumalanga Tourism Hackathon" />
     <meta property="og:description" content="One day, one open brief: build something that makes tourism in Mpumalanga better. Applications are open." />
-    <meta property="og:image" content="/images/route/blyde-1280.jpg" />
-    <meta property="og:image:alt" content="The Blyde River Canyon in Mpumalanga" />
+    <meta property="og:image" content="/images/og.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Code the Panorama Route, Mpumalanga Tourism Hackathon, 14 February, over an aerial view of the Blyde River Canyon" />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="/images/og.jpg" />
   </head>
   <body>
     <div id="root"></div>

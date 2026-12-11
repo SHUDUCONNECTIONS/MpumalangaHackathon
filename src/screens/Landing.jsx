@@ -42,6 +42,8 @@ export const HERO_SLIDES = [
   ['road ahead.', 'bourkes', "Bourke's Luck Potholes", 'Rock carved by centuries of swirling water. One open brief: make tourism here better.'],
 ]; // [headline word, photo, place, caption]
 const SLIDE_MS = 6500;
+// Each route photo comes in four sizes, so a phone downloads a small one and a big screen a sharp one.
+const routeSrcSet = (img) => [640, 960, 1280, 1920].map((w) => `/images/route/${img}-${w}.jpg ${w}w`).join(', ');
 
 const NAV = [['#about', 'How it works', 'compass'], ['#brief', 'The brief', 'bulb'], ['#programme', 'Programme', 'cal'], ['#prizes', 'Prizes', 'trophy'], ['#rules', 'Rules', 'file'], ['#faq', 'FAQ', 'help']];
 
@@ -162,7 +164,7 @@ function HeroSlides({ slide, playing }) {
     <div className={`heroSlides ${playing ? '' : 'paused'}`} aria-hidden="true">
       {HERO_SLIDES.slice(0, seen).map(([, img], k) => (
         <img key={img} className={k === slide ? 'on' : ''} alt="" decoding="async" fetchpriority={k === 0 ? 'high' : 'low'}
-          src={`/images/route/${img}-1280.jpg`} srcSet={`/images/route/${img}-1280.jpg 1280w, /images/route/${img}-1920.jpg 1920w`} sizes="100vw" />
+          src={`/images/route/${img}-1280.jpg`} srcSet={routeSrcSet(img)} sizes="(max-width: 700px) 66vw, 100vw" />
       ))}
     </div>
   );
@@ -244,7 +246,7 @@ function Gallery() {
 function Landmark({ img, name }) {
   return (
     <>
-      <img className="landmarkImg" src={`/images/route/${img}-1280.jpg`} srcSet={`/images/route/${img}-1280.jpg 1280w, /images/route/${img}-1920.jpg 1920w`} sizes="100vw" loading="lazy" alt="" />
+      <img className="landmarkImg" src={`/images/route/${img}-1280.jpg`} srcSet={routeSrcSet(img)} sizes="(max-width: 700px) 66vw, 100vw" loading="lazy" decoding="async" alt="" />
       <span className="landmarkTag"><Icon d={I.pin} size={14} />{name}</span>
     </>
   );
@@ -309,6 +311,7 @@ export function Landing({ apply, signIn }) {
   }, []);
   return (
     <div className="site" ref={root}>
+      <a className="skipLink" href="#main">Skip to content</a>
       <header ref={nav} className={`siteNav ${scrolled || menu ? 'solid' : ''}`}>
         <a href="#top" aria-label={`${event.name}, back to top`}><Logo small /></a>
         <nav className="siteLinks" aria-label="Sections">
@@ -332,7 +335,7 @@ export function Landing({ apply, signIn }) {
         )}
       </header>
 
-      <main>
+      <main id="main" tabIndex={-1}>
         <section className="siteHero" id="top">
           <HeroSlides slide={slide} playing={playing} />
           <div className="heroShade" aria-hidden="true" />

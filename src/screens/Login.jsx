@@ -21,8 +21,8 @@ export const ROUTE = [
   { place: "God's Window", img: 'godswindow', fact: 'On a clear day the view stretches across the Lowveld towards Kruger.' },
   { place: 'Blyde River Canyon', img: 'blyde', fact: 'One of the largest green canyons on Earth. You made it.' },
 ];
-// Full-screen photos: 1920px on computers, a lighter 1280px set on phones (see public/images/route).
-export const routePhoto = (r) => `/images/route/${r.img}-${window.matchMedia('(min-width: 900px)').matches ? 1920 : 1280}.jpg`;
+// Full-screen photos: 1920px on computers, 1280px on tablets and 960px on phones (see public/images/route).
+export const routePhoto = (r) => `/images/route/${r.img}-${window.matchMedia('(min-width: 900px)').matches ? 1920 : window.matchMedia('(min-width: 600px)').matches ? 1280 : 960}.jpg`;
 // Hidden staff sign-in address. Not linked anywhere; access codes are still what keeps it safe.
 export const STAFF_PATH = '/staff';
 export const STAFF = window.location.pathname.replace(/\/+$/, '') === STAFF_PATH;
@@ -137,15 +137,15 @@ export function Login({ onLogin, signIn, emailLink, staff, initialMode = 'join',
         })}
       </div>
 
-      <div className="routeTop">
-        {onHome ? <button type="button" className="routeHome" onClick={onHome} aria-label="Back to the website"><Icon d={I.arrowLeft} size={18} /><Logo small /></button> : <Logo small />}
+      <header className="routeTop">
+        {onHome ? <button type="button" className="routeHome" onClick={onHome} aria-label="Mpumalanga Tourism: back to the website"><Icon d={I.arrowLeft} size={18} /><Logo small /></button> : <Logo small />}
         <button type="button" className="routeSwitch" onClick={() => { setMode(mode === 'join' ? 'email' : 'join'); setErr(''); setSent(false); }}>
           <Icon d={mode === 'join' ? I.key : I.arrowLeft} size={16} />
           <span>{mode === 'join' ? <><span className="wideOnly">Already applied? </span><b>Sign in</b></> : 'Back to sign-up'}</span>
         </button>
-      </div>
+      </header>
 
-      <div className="routeMain">
+      <main className="routeMain">
         {mode === 'email' ? (
           <div className="routeStage" ref={stage} key="email">
             <span className="stopTag">Welcome back</span>
@@ -259,7 +259,7 @@ export function Login({ onLogin, signIn, emailLink, staff, initialMode = 'join',
             )}
           </div>
         )}
-      </div>
+      </main>
 
       {mode === 'join' && <RouteMap stops={stops} here={step} reached={reached} go={go} />}
     </form>
